@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Orçamentos - Oficina Mecânica</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            box-sizing: border-box;
+        }
+        
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background: white !important; }
+            .bg-gradient-to-br { background: white !important; }
+        }
+        
+        .print-only { display: none; }
+        
+        .status-aguardando { background-color: #fef3c7; color: #92400e; }
+        .status-aprovado { background-color: #d1fae5; color: #065f46; }
+        .status-em-andamento { background-color: #dbeafe; color: #1e40af; }
+        .status-concluido { background-color: #e0e7ff; color: #3730a3; }
+        .status-cancelado { background-color: #fee2e2; color: #991b1b; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-800">🔧 GR auto center</h1>
+                    <p class="text-gray-600">Sistema de Orçamentos</p>
+                </div>
+                <button onclick="showNewBudgetForm()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors">
+                    + Novo Orçamento
+                </button>
+            </div>
+        </div>
+
+        <!-- Lista de Orçamentos -->
+        <div id="budgetsList" class="grid gap-6 mb-8">
+            <!-- Orçamentos serão inseridos aqui -->
+        </div>
+
+        <!-- Modal Novo Orçamento -->
+        <div id="newBudgetModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+            <div class="bg-white rounded-lg p-8 max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Novo Orçamento</h2>
+                    <button onclick="closeModal()" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+                </div>
+
+                <form id="budgetForm" onsubmit="saveBudget(event)">
+                    <div class="grid md:grid-cols-2 gap-6 mb-6">
+                        <!-- Dados do Cliente -->
+                        <div class="space-y-4">
+                            <h3 class="text-lg font-semibold text-gray-700">Dados do Cliente</h3>
+                            <input type="text" id="clientName" placeholder="Nome do Cliente" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <input type="tel" id="clientPhone" placeholder="Telefone" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <input type="email" id="clientEmail" placeholder="E-mail" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+
+                        <!-- Dados do Veículo -->
+                        <div class="space-y-4">
+                            <h3 class="text-lg font-semibold text-gray-700">Dados do Veículo</h3>
+                            <input type="text" id="vehicleBrand" placeholder="Marca" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <input type="text" id="vehicleModel" placeholder="Modelo" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <input type="text" id="vehicleYear" placeholder="Ano" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <input type="text" id="vehiclePlate" placeholder="Placa" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                    </div>
+
+                    <!-- Descrição do Problema -->
+                    <div class="mb-6">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-3">Descrição do Problema</h3>
+                        <textarea id="problemDescription" placeholder="Descreva o problema relatado pelo cliente..." rows="3" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"></textarea>
+                    </div>
+
+                    <!-- Serviços e Peças -->
+                    <div class="mb-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold text-gray-700">Serviços e Peças</h3>
+                            <button type="button" onclick="addServiceItem()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm">+ Adicionar Item</button>
+                        </div>
+                        <div id="serviceItems" class="space-y-3">
+                            <!-- Items serão adicionados aqui -->
+                        </div>
+                        <div class="mt-4 p-4 bg-gray-50 rounded-lg">
+                            <div class="flex justify-between items-center text-xl font-bold">
+                                <span>Total:</span>
+                                <span id="totalAmount">R$ 0,00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-4">
+                        <button type="button" onclick="closeModal()" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-3 rounded-lg font-semibold">Cancelar</button>
+                        <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold">Salvar Orçamento</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Visualizar Orçamento -->
+        <div id="viewBudgetModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+            <div class="bg-white rounded-lg p-8 max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+                <div id="budgetContent">
+                    <!-- Conteúdo do orçamento será inserido aqui -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let budgets = JSON.parse(localStorage.getItem('budgets')) || [];
+        let currentBudgetId = null;
+
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
+            }).format(value);
+        }
+
+        function formatDate(date) {
+            return new Date(date).toLocaleDateString('pt-BR');
+        }
+
+        function showNewBudgetForm() {
+            document.getElementById('newBudgetModal').classList.remove('hidden');
+            document.getElementById('newBudgetModal').classList.add('flex');
+            addServiceItem(); // Adiciona um item inicial
+        }
+
+        function closeModal() {
+            document.getElementById('newBudgetModal').classList.add('hidden');
+            document.getElementById('newBudgetModal').classList.remove('flex');
+            document.getElementById('viewBudgetModal').classList.add('hidden');
+            document.getElementById('viewBudgetModal').classList.remove('flex');
+            document.getElementById('budgetForm').reset();
+            document.getElementById('serviceItems').innerHTML = '';
+            updateTotal();
+        }
+
+        function addServiceItem() {
+            const container = document.getElementById('serviceItems');
+            const itemDiv = document.createElement('div');
+            itemDiv.className = 'flex gap-3 items-center bg-gray-50 p-3 rounded-lg';
+            itemDiv.innerHTML = `
+                <input type="text" placeholder="Descrição do serviço/peça" class="flex-1 p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                <input type="number" placeholder="Qtd" min="1" value="1" class="w-20 p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent" onchange="updateTotal()">
+                <input type="number" placeholder="Valor unitário" step="0.01" min="0" class="w-32 p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent" onchange="updateTotal()">
+                <button type="button" onclick="removeServiceItem(this)" class="bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded">🗑️</button>
+            `;
+            container.appendChild(itemDiv);
+            updateTotal();
+        }
+
+        function removeServiceItem(button) {
+            button.parentElement.remove();
+            updateTotal();
+        }
+
+        function updateTotal() {
+            const items = document.querySelectorAll('#serviceItems > div');
+            let total = 0;
+            
+            items.forEach(item => {
+                const qty = parseFloat(item.children[1].value) || 0;
+                const price = parseFloat(item.children[2].value) || 0;
+                total += qty * price;
+            });
+            
+            document.getElementById('totalAmount').textContent = formatCurrency(total);
+        }
+
+        function saveBudget(event) {
+            event.preventDefault();
+            
+            const serviceItems = [];
+            const itemDivs = document.querySelectorAll('#serviceItems > div');
+            
+            itemDivs.forEach(item => {
+                const description = item.children[0].value;
+                const quantity = parseFloat(item.children[1].value) || 0;
+                const unitPrice = parseFloat(item.children[2].value) || 0;
+                
+                if (description && quantity > 0 && unitPrice >= 0) {
+                    serviceItems.push({
+                        description,
+                        quantity,
+                        unitPrice,
+                        total: quantity * unitPrice
+                    });
+                }
+            });
+
+            const budget = {
+                id: generateId(),
+                number: budgets.length + 1,
+                date: new Date().toISOString(),
+                status: 'aguardando',
+                client: {
+                    name: document.getElementById('clientName').value,
+                    phone: document.getElementById('clientPhone').value,
+                    email: document.getElementById('clientEmail').value
+                },
+                vehicle: {
+                    brand: document.getElementById('vehicleBrand').value,
+                    model: document.getElementById('vehicleModel').value,
+                    year: document.getElementById('vehicleYear').value,
+                    plate: document.getElementById('vehiclePlate').value
+                },
+                problemDescription: document.getElementById('problemDescription').value,
+                items: serviceItems,
+                total: serviceItems.reduce((sum, item) => sum + item.total, 0)
+            };
+
+            budgets.push(budget);
+            localStorage.setItem('budgets', JSON.stringify(budgets));
+            
+            closeModal();
+            renderBudgets();
+        }
+
+        function updateBudgetStatus(id, newStatus) {
+            const budget = budgets.find(b => b.id === id);
+            if (budget) {
+                budget.status = newStatus;
+                localStorage.setItem('budgets', JSON.stringify(budgets));
+                renderBudgets();
+            }
+        }
+
+        function deleteBudget(id) {
+            if (confirm('Tem certeza que deseja excluir este orçamento?')) {
+                budgets = budgets.filter(b => b.id !== id);
+                localStorage.setItem('budgets', JSON.stringify(budgets));
+                renderBudgets();
+            }
+        }
+
+        function viewBudget(id) {
+            const budget = budgets.find(b => b.id === id);
+            if (!budget) return;
+
+            const statusLabels = {
+                'aguardando': 'Aguardando Aprovação',
+                'aprovado': 'Aprovado',
+                'em-andamento': 'Em Andamento',
+                'concluido': 'Concluído',
+                'cancelado': 'Cancelado'
+            };
+
+            const content = `
+                <div class="no-print flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Orçamento #${budget.number}</h2>
+                    <div class="flex gap-2">
+                        <button onclick="printBudget()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg">🖨️ Imprimir</button>
+                        <button onclick="closeModal()" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+                    </div>
+                </div>
+
+                <div class="print-only text-center mb-8">
+                    <h1 class="text-3xl font-bold text-gray-800">🔧 GR auto center</h1>
+                    <p class="text-gray-600">Rua Tiradentes, 78 - Tel: (16) 991879614</p>
+                    <hr class="my-4">
+                </div>
+
+                <div class="bg-white p-6 rounded-lg border">
+                    <div class="grid md:grid-cols-2 gap-6 mb-6">
+                        <div>
+                            <h3 class="font-bold text-gray-700 mb-3">Dados do Cliente</h3>
+                            <p><strong>Nome:</strong> ${budget.client.name}</p>
+                            <p><strong>Telefone:</strong> ${budget.client.phone}</p>
+                            ${budget.client.email ? `<p><strong>E-mail:</strong> ${budget.client.email}</p>` : ''}
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-gray-700 mb-3">Dados do Veículo</h3>
+                            <p><strong>Veículo:</strong> ${budget.vehicle.brand} ${budget.vehicle.model}</p>
+                            <p><strong>Ano:</strong> ${budget.vehicle.year}</p>
+                            ${budget.vehicle.plate ? `<p><strong>Placa:</strong> ${budget.vehicle.plate}</p>` : ''}
+                        </div>
+                    </div>
+
+                    <div class="mb-6">
+                        <h3 class="font-bold text-gray-700 mb-3">Informações do Orçamento</h3>
+                        <div class="grid md:grid-cols-3 gap-4">
+                            <p><strong>Número:</strong> #${budget.number}</p>
+                            <p><strong>Data:</strong> ${formatDate(budget.date)}</p>
+                            <p><strong>Status:</strong> <span class="px-2 py-1 rounded text-sm status-${budget.status}">${statusLabels[budget.status]}</span></p>
+                        </div>
+                    </div>
+
+                    ${budget.problemDescription ? `
+                        <div class="mb-6">
+                            <h3 class="font-bold text-gray-700 mb-3">Descrição do Problema</h3>
+                            <p class="bg-gray-50 p-3 rounded">${budget.problemDescription}</p>
+                        </div>
+                    ` : ''}
+
+                    <div class="mb-6">
+                        <h3 class="font-bold text-gray-700 mb-3">Serviços e Peças</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full border-collapse border border-gray-300">
+                                <thead>
+                                    <tr class="bg-gray-50">
+                                        <th class="border border-gray-300 p-3 text-left">Descrição</th>
+                                        <th class="border border-gray-300 p-3 text-center">Qtd</th>
+                                        <th class="border border-gray-300 p-3 text-right">Valor Unit.</th>
+                                        <th class="border border-gray-300 p-3 text-right">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${budget.items.map(item => `
+                                        <tr>
+                                            <td class="border border-gray-300 p-3">${item.description}</td>
+                                            <td class="border border-gray-300 p-3 text-center">${item.quantity}</td>
+                                            <td class="border border-gray-300 p-3 text-right">${formatCurrency(item.unitPrice)}</td>
+                                            <td class="border border-gray-300 p-3 text-right">${formatCurrency(item.total)}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                                <tfoot>
+                                    <tr class="bg-gray-50 font-bold">
+                                        <td colspan="3" class="border border-gray-300 p-3 text-right">TOTAL GERAL:</td>
+                                        <td class="border border-gray-300 p-3 text-right">${formatCurrency(budget.total)}</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="no-print flex gap-2 flex-wrap">
+                        <button onclick="updateBudgetStatus('${budget.id}', 'aguardando')" class="px-3 py-1 rounded text-sm bg-yellow-200 hover:bg-yellow-300">Aguardando</button>
+                        <button onclick="updateBudgetStatus('${budget.id}', 'aprovado')" class="px-3 py-1 rounded text-sm bg-green-200 hover:bg-green-300">Aprovado</button>
+                        <button onclick="updateBudgetStatus('${budget.id}', 'em-andamento')" class="px-3 py-1 rounded text-sm bg-blue-200 hover:bg-blue-300">Em Andamento</button>
+                        <button onclick="updateBudgetStatus('${budget.id}', 'concluido')" class="px-3 py-1 rounded text-sm bg-purple-200 hover:bg-purple-300">Concluído</button>
+                        <button onclick="updateBudgetStatus('${budget.id}', 'cancelado')" class="px-3 py-1 rounded text-sm bg-red-200 hover:bg-red-300">Cancelado</button>
+                    </div>
+
+                    <div class="print-only mt-8 pt-4 border-t">
+                        <p class="text-sm text-gray-600">Este orçamento tem validade de 30 dias a partir da data de emissão.</p>
+                        <p class="text-sm text-gray-600 mt-2">Orçamento gerado em ${formatDate(new Date())}</p>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('budgetContent').innerHTML = content;
+            document.getElementById('viewBudgetModal').classList.remove('hidden');
+            document.getElementById('viewBudgetModal').classList.add('flex');
+        }
+
+        function printBudget() {
+            window.print();
+        }
+
+        function renderBudgets() {
+            const container = document.getElementById('budgetsList');
+            
+            if (budgets.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-lg shadow-lg p-8 text-center">
+                        <div class="text-6xl mb-4">📋</div>
+                        <h3 class="text-xl font-semibold text-gray-700 mb-2">Nenhum orçamento encontrado</h3>
+                        <p class="text-gray-500 mb-4">Comece criando seu primeiro orçamento</p>
+                        <button onclick="showNewBudgetForm()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-semibold">Criar Orçamento</button>
+                    </div>
+                `;
+                return;
+            }
+
+            const statusLabels = {
+                'aguardando': 'Aguardando Aprovação',
+                'aprovado': 'Aprovado',
+                'em-andamento': 'Em Andamento',
+                'concluido': 'Concluído',
+                'cancelado': 'Cancelado'
+            };
+
+            container.innerHTML = budgets.map(budget => `
+                <div class="bg-white rounded-lg shadow-lg p-6 hover:shadow-xl transition-shadow">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-800">Orçamento #${budget.number}</h3>
+                            <p class="text-gray-600">${budget.client.name} - ${budget.vehicle.brand} ${budget.vehicle.model}</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-sm font-semibold status-${budget.status}">
+                            ${statusLabels[budget.status]}
+                        </span>
+                    </div>
+                    
+                    <div class="grid md:grid-cols-3 gap-4 mb-4">
+                        <div>
+                            <p class="text-sm text-gray-500">Data</p>
+                            <p class="font-semibold">${formatDate(budget.date)}</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Telefone</p>
+                            <p class="font-semibold">${budget.client.phone}</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Total</p>
+                            <p class="font-bold text-lg text-green-600">${formatCurrency(budget.total)}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-2 flex-wrap">
+                        <button onclick="viewBudget('${budget.id}')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm">👁️ Visualizar</button>
+                        <button onclick="deleteBudget('${budget.id}')" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm">🗑️ Excluir</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Inicializar a aplicação
+        renderBudgets();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'988d944b75a81ab7',t:'MTc1OTUwNjQ1OS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
